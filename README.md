@@ -2,9 +2,7 @@
 
 Welcome to the **Modern Python Data Engineering Mastery** repository. This project is a production-grade, 8-week progressive curriculum designed to take engineers from writing basic scripts to building scalable, memory-efficient, robust, and observable data pipelines.
 
-Unlike traditional software or data science repos, this project builds **one single, evolving end-to-end data pipeline** from scratch—adding memory safety, modern analytical engines, data contracts, concurrency, and orchestration week by week.
-
----
+Unlike traditional software or data science repos, this project builds one single, evolving end-to-end data pipeline from scratch—adding memory safety, modern analytical engines, data contracts, concurrency, and orchestration week by week.
 
 ## 📂 Repository Architecture
 
@@ -17,7 +15,7 @@ modern-python-data-pipeline/
 ├── week4_postgres_loader/      # Week 4: Docker Postgres, bulk COPY & upserts
 ├── week5_data_contracts/       # Week 5: Pydantic v2 validation & Pytest suites
 ├── week6_concurrency/          # Week 6: Asyncio I/O & ProcessPoolExecutor CPU scaling
-├── week7_pyspark/              # Week 7: Distributed PySpark & catalyst optimization
+├── week7_pyspark/              # Week 7: Distributed PySpark & Catalyst optimization
 ├── week8_orchestration/        # Week 8: Typer CLI & Dagster/Airflow workflows
 ├── .gitignore                  # Excludes .venv, .env, *.jsonl, *.parquet, *.db
 ├── pyproject.toml              # Unified project config & dependencies managed by uv
@@ -26,11 +24,9 @@ modern-python-data-pipeline/
 
 ```
 
----
-
 ## 🔄 The End-to-End Data Lifecycle Flow
 
-> **The Big Picture:** In traditional software tutorials, you build isolated "toy scripts" that don't talk to each other. In this project, you build **one single, continuous data pipeline** that grows in sophistication week by week—moving from local files to resilient APIs, high-speed columnar storage, databases, runtime data contracts, concurrency, distributed clusters, and enterprise orchestration.
+**The Big Picture:** In traditional software tutorials, you build isolated "toy scripts" that don't talk to each other. In this project, you build one single, continuous data pipeline that grows in sophistication week by week—moving from local files to resilient APIs, high-speed columnar storage, databases, runtime data contracts, concurrency, distributed clusters, and enterprise orchestration.
 
 ### Phase 1: Local Foundations & Memory Safety
 
@@ -39,21 +35,17 @@ modern-python-data-pipeline/
 
 
 
-### Phase 2 & 5: External Extraction & Guardrails
+### Phase 2: Resilient Extraction & Observability
 
 * **Week 2: Resilient API Ingestion (`week2_api_ingestion/`)**
-* **What happens here:** Data streams from external web sources. Because network calls fail and APIs enforce strict rate limits (HTTP 429), we wrap our HTTP requests in an exponential backoff retry loop using `tenacity` and replace print statements with structured JSON observability (`structlog`).
-
-
-* **Week 5: Data Contracts & Validation (`week5_data_contracts/`)**
-* **What happens here:** Before untrusted upstream data poisons our pipeline, we enforce strict **Pydantic v2 data models**. Valid records move forward; malformed or corrupt records are safely diverted to a Dead Letter Queue (`dead_letter_queue.jsonl`), backed by a rigorous `pytest` suite.
+* **What happens here:** Data streams from external web sources. Because network calls fail and APIs enforce strict rate limits (HTTP `429`), we wrap our HTTP requests in an exponential backoff retry loop using `tenacity` and replace `print` statements with structured JSON observability (`structlog`).
 
 
 
 ### Phase 3: High-Performance Storage & Analytics
 
 * **Week 3: Columnar Transformation & DuckDB (`week3_polars_duckdb/`)**
-* **What happens here:** Row-by-row Python processing is too slow for analytics. We ingest our clean streams into **Polars** (using lazy evaluation `pl.LazyFrame` for zero-copy optimization) and write them out as **Zstd-compressed, Hive-partitioned Parquet files**. We then query them instantly using embedded **DuckDB** via pure SQL.
+* **What happens here:** Row-by-row Python processing is too slow for analytics. We ingest our clean streams into Polars (using lazy evaluation with `pl.LazyFrame` for query optimization) and write them out as Zstd-compressed, Hive-partitioned Parquet files. We then query them instantly using embedded DuckDB via pure SQL.
 
 
 
@@ -64,34 +56,32 @@ modern-python-data-pipeline/
 
 
 
-### Phase 5: Scaling & Concurrency
+### Phase 5: Data Contracts & Quality Guardrails
+
+* **Week 5: Data Contracts & Validation (`week5_data_contracts/`)**
+* **What happens here:** Before untrusted upstream data poisons downstream steps, we enforce strict Pydantic v2 data models. Valid records move forward; malformed or corrupt records are safely diverted to a Dead Letter Queue (`dead_letter_queue.jsonl`), backed by a `pytest` suite.
+
+
+
+### Phase 6: Scaling, Concurrency & Orchestration
 
 * **Week 6: Asynchronous Concurrency (`week6_concurrency/`)**
-* **What happens here:** As data volume scales, single-threaded I/O becomes a bottleneck. We refactor our API extraction layer to use `asyncio` and `httpx.AsyncClient` throttled by semaphores, while offloading heavy CPU compression workloads to a `ProcessPoolExecutor`.
+* **What happens here:** As data volume scales, single-threaded I/O becomes a bottleneck. We refactor our API extraction layer to use `asyncio` and `httpx.AsyncClient` throttled by semaphores, while offloading heavy CPU-bound compression workloads to a `ProcessPoolExecutor`.
 
 
 * **Week 7: Distributed Processing (`week7_pyspark/`)**
-* **What happens here:** When single-machine memory and CPU limits are finally exceeded, we scale out to distributed architecture using **PySpark**. We optimize query execution plans via the Catalyst Optimizer and use broadcast joins (`F.broadcast()`) to eliminate expensive network shuffles.
+* **What happens here:** When single-machine memory and CPU limits are exceeded, we scale out to distributed architecture using PySpark. We optimize query execution plans via the Catalyst Optimizer and use broadcast joins (`F.broadcast()`) to eliminate expensive network shuffles.
 
-
-
-### Phase 6: Production Automation
 
 * **Week 8: CLI & Orchestration (`week8_orchestration/`)**
-* **What happens here:** Code isn't a pipeline until it runs automatically. We wrap our entire end-to-end journey into a parameterized command-line interface using **Typer**, and wire the steps into an orchestrator (Dagster or Airflow) to manage daily schedules, retries, and historical backfills.
+* **What happens here:** Code isn't a pipeline until it runs automatically. We wrap our end-to-end workflow into a parameterized command-line interface using `Typer`, and wire the steps into an orchestrator (Dagster or Airflow) to manage schedules, retries, and historical backfills.
 
 
-
----
 
 ## 🛠️ Tech Stack & Tooling
 
 * **Environment & Package Management:** `uv` (by Astral)
 * **Code Quality & Linting:** `Ruff`
-* **Data Engines:** Polars, PyArrow, DuckDB, PySpark
-* **Validation & Testing:** Pydantic v2, Pytest
+* **Data Engines:** `Polars`, `PyArrow`, `DuckDB`, `PySpark`
+* **Validation & Testing:** `Pydantic v2`, `Pytest`
 * **Observability:** `structlog`
-
-```
-
----
