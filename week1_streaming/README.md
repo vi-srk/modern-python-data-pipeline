@@ -1,43 +1,41 @@
 # Week 1: Memory-Efficient Streaming & JSON Flattening
 
 ## 1. Goal & Real-World Problem
-In real-world data engineering, pipelines often read large JSON Lines (`.jsonl`) files or event streams containing deeply nested objects. A common beginner mistake is loading an entire file into RAM at once (for example, reading all lines into a list). On large datasets, that spikes memory usage and can crash a process with an **Out-Of-Memory (OOM)** error.
+In real-world data engineering, pipelines often read large **JSON Lines (`.jsonl`)** files—files where each line is its own self-contained JSON object—containing deeply nested dictionaries. A common beginner mistake is loading an entire file into memory (RAM) at once (for example, `lines = f.readlines()`). On large datasets, RAM spikes can crash the process with an **Out-Of-Memory (OOM)** error.
 
-In this module, we build a **streaming ingestion and normalization pipeline** that:
-- Generates a self-contained local dataset (`large_events.jsonl`) so anyone can run the script without depending on external file links or large downloads.
-- Streams records one at a time using a Python generator (`yield`) instead of holding all records in memory.
-- Recursively flattens nested JSON dictionaries into flat fields and safely extracts values with defaults.
+In this module, we build a streaming ingestion and normalization pipeline that:
+- Generates a self-contained local dataset (`large_events.jsonl`) so anyone can run it without external downloads.
+- Streams records one at a time using a Python generator (`yield`) instead of holding all rows in memory.
+- Recursively flattens nested JSON dictionaries into flat fields and fills safe defaults for missing keys.
 - Measures peak memory consumption programmatically using `tracemalloc`.
-
----
 
 ## 2. How the Code Works (`week1_streaming/main.py`)
 
 ### A. Self-Contained Mock Data Generator (`generate_mock_stream`)
-- **Why it exists:** Public datasets can have broken URLs, slow downloads, or large initial clone sizes. Generating synthetic data locally makes the repository reproducible anywhere with a single command.
-- **What it does:** Writes `300,000` nested JSON event records (each with `event_id`, `timestamp`, nested `user.profile`, and nested `metrics`) line by line to `week1_streaming/large_events.jsonl`, printing progress every `100,000` records.
+- **Why it exists:** Public file links break, downloads can be slow, and synthetic local generation makes runs reproducible anywhere.
+- **What it does:** Creates the parent folder if needed and writes 300,000 nested JSON event records line by line to `week1_streaming/large_events.jsonl`, printing progress every 100,000 records.
 
 ### B. Recursive Dictionary Flattening (`flatten_dict`)
-- **Why it exists:** Nested JSON objects (like `{"user": {"profile": {"country": "IN"}}}`) are awkward to normalize or map into flat tabular schemas.
-- **What it does:** Walks through nested `dict` values recursively and joins keys with `_` (producing keys such as `user_profile_country` and `metrics_cpu_load`), while leaving non-dictionary values intact.
+- **Why it exists:** Deeply nested dictionaries are awkward to map into flat tables or CSV/Parquet-style rows.
+- **What it does:** Walks nested `dict` values recursively and joins keys with `_`, turning:
+  - Input: `{"user": {"profile": {"country": "IN"}}, "metrics": {"cpu_load": 0.42}}`
+  - Output: `{"user_profile_country": "IN", "metrics_cpu_load": 0.42}`
 
 ### C. Lazy Streaming Generator (`stream_jsonl_file`)
-- **Why it exists:** Returning a list of hundreds of thousands of parsed/flattened dictionaries keeps all of them in RAM at once. Using `yield` turns the function into a **generator** that produces one cleaned record at a time on demand.
+- **Analogy:** Think of a generator (`yield`) like reading a 300,000-page book one page at a time on your desk, rather than dumping all 300,000 pages onto the table before reading page 1.
 - **What it does:**
   1. Opens `large_events.jsonl` and iterates line by line.
-  2. Skips blank lines and safely ignores malformed JSON lines (`JSONDecodeError`) instead of crashing the entire run.
-  3. Flattens each record and builds a normalized dictionary using `.get(...)` with fallback defaults so missing optional fields do not raise `KeyError`.
-  4. `yield`s each `cleaned_record` to the caller.
+  2. Skips blank lines and counts malformed JSON lines (`JSONDecodeError`) in `stats["malformed_lines"]` instead of crashing the run.
+  3. Flattens each record and normalizes fields with `.get(...)` defaults (including `"UNKNOWN"` for missing `timestamp`).
+  4. Yields one `cleaned_record` at a time.
+- **Production trade-off:** Skipping malformed lines keeps the job alive, but silently dropping bad records can hide upstream bugs—which is why later contract/validation stages route bad payloads to a quarantine or dead-letter log.
 
 ### D. Memory Verification (`tracemalloc`)
-- **Why it exists:** Claims about "low memory usage" should be measured, not guessed.
-- **What it does:** Starts `tracemalloc` around the streaming loop that reads from `stream_jsonl_file` and writes normalized rows to `week1_streaming/clean_events.jsonl`, then reports the peak traced memory in megabytes.
-
----
+- **Why it exists:** Low memory usage should be measured, not assumed.
+- **What it does:** `run_streaming_pipeline` starts `tracemalloc` strictly around the streaming + writing loop (after `generate_mock_stream` finishes), then reports peak traced memory in MB.
 
 ## 3. How to Run It
+From the repository root (`modern-python-data-pipeline`):
 
-From the root of the repository (`modern-python-data-pipeline`), run:
-
-```powershell
-uv run week1_streaming/main.py
+```cmd
+uv run week1_streaming\main.py
