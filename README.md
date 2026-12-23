@@ -1,8 +1,8 @@
 # Modern Python Data Engineering Mastery 🚀
 
-Welcome to the **Modern Python Data Engineering Mastery** repository. This project is a production-grade, 8-week progressive curriculum designed to take learners from writing basic scripts to building scalable, memory-efficient, robust, and observable data pipelines.
+Welcome to the Modern Python Data Engineering Mastery repository. This project is a production-grade, 8-week progressive curriculum designed to take learners from writing basic scripts to building scalable, memory-efficient, robust, and observable data pipelines.
 
-Unlike isolated tutorials where every script starts from scratch, this repository builds **one evolving end-to-end data pipeline** week by week—adding memory safety, resilient ingestion, columnar analytics, relational warehousing, data contracts, concurrency, distributed processing, and orchestration.
+Unlike isolated tutorials where every script starts from scratch, this repository builds one evolving end-to-end data pipeline week by week—adding memory safety, resilient ingestion, columnar analytics, relational warehousing, data contracts, concurrency, distributed processing, and orchestration.
 
 ## 📂 Repository Architecture
 
@@ -21,6 +21,7 @@ modern-python-data-pipeline/
 ├── pyproject.toml              # Unified project config & dependencies managed by uv
 ├── uv.lock                     # Strict lockfile for absolute reproducibility
 └── README.md                   # Master curriculum guide & architectural overview
+```
 
 ## 🗺️ End-to-End Pipeline Architecture
 
@@ -64,8 +65,6 @@ flowchart LR
     Orch -.->|Triggers & Monitors| W1_W2
     Orch -.->|Triggers & Monitors| W3_W4
     Orch -.->|Triggers & Monitors| W6_W7
-```
-
 ```
 
 ## 🎯 How This Curriculum Works for Learners
@@ -159,3 +158,5 @@ Each weekly folder is structured to reinforce **both deep understanding and port
 * **Data Engines & Storage:** Polars, PyArrow, DuckDB, PySpark, PostgreSQL
 * **Validation & Testing:** Pydantic v2, Pytest
 * **Observability:** `structlog`
+
+
