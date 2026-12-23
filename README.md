@@ -22,6 +22,50 @@ modern-python-data-pipeline/
 ├── uv.lock                     # Strict lockfile for absolute reproducibility
 └── README.md                   # Master curriculum guide & architectural overview
 
+## 🗺️ End-to-End Pipeline Architecture
+
+```mermaid
+flowchart LR
+    subgraph W1_W2["1. Ingestion & Streaming"]
+        direction TB
+        API[("External APIs<br/>(Week 2: Async / Retries)")] --> Stream["Memory-Safe Generators<br/>(Week 1: Flattening & JSONL)"]
+    end
+
+    subgraph W5["2. Quality & Contracts"]
+        direction TB
+        Contract{"Pydantic v2 Contracts<br/>(Week 5: Schema & Types)"}
+        DLQ[("Dead Letter Queue<br/>(Invalid Records)")]
+        Contract -->|Fail| DLQ
+    end
+
+    subgraph W3_W4["3. Analytics & Warehousing"]
+        direction TB
+        Polars["Polars Lazy Transforms<br/>(Week 3: Parquet / DuckDB)"]
+        Postgres[("PostgreSQL Warehouse<br/>(Week 4: Bulk COPY & Upserts)")]
+        Polars --> Postgres
+    end
+
+    subgraph W6_W7["4. Scale & Compute"]
+        direction TB
+        Conc["Asyncio & Multiprocessing<br/>(Week 6: Concurrency)"]
+        Spark["Distributed PySpark<br/>(Week 7: Catalyst & Partitions)"]
+        Conc --> Spark
+    end
+
+    subgraph W8["5. Orchestration & CI/CD"]
+        direction TB
+        Orch["Dagster / Airflow & Typer CLI<br/>(Week 8: Scheduling)"]
+        Obs["structlog & GitHub Actions<br/>(Observability & Pytest/Ruff)"]
+    end
+
+    Stream --> Contract
+    Contract -->|Pass| Polars
+    Postgres --> Conc
+    Orch -.->|Triggers & Monitors| W1_W2
+    Orch -.->|Triggers & Monitors| W3_W4
+    Orch -.->|Triggers & Monitors| W6_W7
+```
+
 ```
 
 ## 🎯 How This Curriculum Works for Learners
