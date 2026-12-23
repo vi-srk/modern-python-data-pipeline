@@ -43,8 +43,12 @@ def _log_retry_attempt(retry_state: Any) -> None:
     """Emit a structured warning whenever tenacity is about to sleep and retry."""
     log = structlog.get_logger()
     exc = retry_state.outcome.exception() if retry_state.outcome else None
-    sleep_seconds = round(retry_state.next_action.sleep, 2) if retry_state.next_action else 0.0
-    status_code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+    sleep_seconds = (
+        round(retry_state.next_action.sleep, 2) if retry_state.next_action else 0.0
+    )
+    status_code = (
+        exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+    )
 
     log.warning(
         "retrying_api_request",
@@ -73,7 +77,9 @@ def fetch_page(
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, list):
-        raise ValueError(f"Expected list response from {url}, got {type(payload).__name__}")
+        raise ValueError(
+            f"Expected list response from {url}, got {type(payload).__name__}"
+        )
     return payload
 
 
@@ -98,7 +104,10 @@ def ingest_paginated_jsonl(
         output_path=str(output_path),
     )
 
-    with httpx.Client(timeout=10.0) as client, output_path.open("w", encoding="utf-8") as out_file:
+    with (
+        httpx.Client(timeout=10.0) as client,
+        output_path.open("w", encoding="utf-8") as out_file,
+    ):
         for page in range(1, max_pages + 1):
             records = fetch_page(client=client, page=page, limit=limit, url=url)
 
@@ -119,7 +128,11 @@ def ingest_paginated_jsonl(
                 total_records_so_far=total_records,
             )
         else:
-            log.warning("reached_max_pages_limit", max_pages=max_pages, total_records=total_records)
+            log.warning(
+                "reached_max_pages_limit",
+                max_pages=max_pages,
+                total_records=total_records,
+            )
 
     summary = {
         "output_path": str(output_path),

@@ -1,14 +1,25 @@
-import json  # Parses JSON strings into Python dicts and serializes Python objects back to JSON
-from pathlib import Path  # Cross-platform path handling
-import random  # Generates pseudo-random numbers/choices for mock event streams
-import tracemalloc  # Tracks Python memory allocations to measure peak RAM usage
-from typing import Any, Dict, Generator, Tuple  # Static type hints for clarity
-import uuid  # Generates unique event IDs
+from collections.abc import Generator
+import json
+from pathlib import Path
+import random
+import tracemalloc
+from typing import Any
+import uuid
 
 
-def generate_mock_stream(file_path: str, num_records: int = 300_000) -> None:
+def generate_mock_stream(
+    file_path: str,
+    num_records: int = 300_000,
+    force: bool = False,
+) -> None:
     """Generate a local nested JSONL file to test streaming without external downloads."""
     target = Path(file_path)
+    if target.exists() and not force:
+        print(
+            f"Found existing dataset at {target}. Skipping generation (use force=True to regenerate)."
+        )
+        return
+
     target.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"Generating {num_records} mock nested records to {target}...")
@@ -35,9 +46,13 @@ def generate_mock_stream(file_path: str, num_records: int = 300_000) -> None:
     print("Mock generation complete.")
 
 
-def flatten_dict(d: Dict[str, Any], parent_key: str = "", sep: str = "_") -> Dict[str, Any]:
+def flatten_dict(
+    d: dict[str, Any],
+    parent_key: str = "",
+    sep: str = "_",
+) -> dict[str, Any]:
     """Recursively flatten nested dicts into single-level key/value pairs."""
-    items = []
+    items: list[tuple[str, Any]] = []
     for k, v in d.items():
         new_key = f"{parent_key}{sep}{k}" if parent_key else k
         if isinstance(v, dict):
@@ -49,8 +64,8 @@ def flatten_dict(d: Dict[str, Any], parent_key: str = "", sep: str = "_") -> Dic
 
 def stream_jsonl_file(
     file_path: str,
-    stats: Dict[str, int] | None = None,
-) -> Generator[Dict[str, Any], None, None]:
+    stats: dict[str, int] | None = None,
+) -> Generator[dict[str, Any], None, None]:
     """Yield one cleaned, flattened record at a time to keep RAM usage flat."""
     source = Path(file_path)
     with source.open("r", encoding="utf-8") as f:
@@ -69,6 +84,7 @@ def stream_jsonl_file(
             cleaned_record = {
                 "event_id": flattened.get("event_id", "UNKNOWN"),
                 "timestamp": flattened.get("timestamp", "UNKNOWN"),
+                "user_id": flattened.get("user_id", -1),
                 "country": flattened.get("user_profile_country", "UNKNOWN"),
                 "tier": flattened.get("user_profile_tier", "unknown"),
                 "cpu_load": flattened.get("metrics_cpu_load", 0.0),
@@ -79,12 +95,15 @@ def stream_jsonl_file(
             yield cleaned_record
 
 
-def run_streaming_pipeline(input_file: str, output_file: str) -> Tuple[int, int, float]:
+def run_streaming_pipeline(
+    input_file: str,
+    output_file: str,
+) -> tuple[int, int, float]:
     """Stream input JSONL to output JSONL while measuring peak traced memory (MB)."""
     target = Path(output_file)
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    stats: Dict[str, int] = {"valid_records": 0, "malformed_lines": 0}
+    stats: dict[str, int] = {"valid_records": 0, "malformed_lines": 0}
     tracemalloc.start()
 
     with target.open("w", encoding="utf-8") as out_f:
